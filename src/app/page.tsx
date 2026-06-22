@@ -227,9 +227,11 @@ export default function Home() {
                 width: '100%',
                 boxShadow: 'inset 0 1px 2px rgba(0,0,0,0.1)'
               }} />
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '10px', color: 'var(--text-secondary)', fontFamily: 'monospace', fontWeight: 600 }}>
-                <span>-15 mm/a (沉降)</span>
-                <span>0 mm/a</span>
+              <div style={{ display: 'flex', fontSize: '9px', color: 'var(--text-secondary)', fontFamily: 'monospace', fontWeight: 600, marginTop: '2px' }}>
+                <span style={{ width: '25%', textAlign: 'center' }}>&lt; -12</span>
+                <span style={{ width: '25%', textAlign: 'center' }}>-12 ~ -8</span>
+                <span style={{ width: '25%', textAlign: 'center' }}>-8 ~ -5</span>
+                <span style={{ width: '25%', textAlign: 'center' }}>&gt; -5</span>
               </div>
             </div>
           </div>

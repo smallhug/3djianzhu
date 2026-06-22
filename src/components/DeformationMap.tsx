@@ -88,9 +88,51 @@ export default function DeformationMap({
     map.on('load', () => {
       setMapLoaded(true);
 
-      // 隐藏默认的 3D 建筑图层
-      if (map.getLayer('building-3d')) {
-        map.setLayoutProperty('building-3d', 'visibility', 'none');
+      // 1. 添加卫星影像图源
+      map.addSource('satellite-tiles', {
+        type: 'raster',
+        tiles: [
+          'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
+        ],
+        tileSize: 256,
+        attribution: 'Tiles &copy; Esri &mdash; Source: Esri',
+        maxzoom: 18, // 支持超缩放 (Overscaling)，避免缩放层级大于18时卫星图丢失
+      });
+
+      // 2. 将卫星影像图层插入到 background 之后，第一层非背景图层之前
+      const layers = map.getStyle().layers;
+      let beforeLayerId = undefined;
+      if (layers && layers.length > 0) {
+        const firstNonBg = layers.find(l => l.type !== 'background' && l.id !== 'background');
+        if (firstNonBg) {
+          beforeLayerId = firstNonBg.id;
+        } else {
+          beforeLayerId = layers[0].id;
+        }
+      }
+      
+      map.addLayer({
+        id: 'satellite-layer',
+        type: 'raster',
+        source: 'satellite-tiles',
+        paint: {
+          'raster-opacity': 1.0
+        }
+      }, beforeLayerId);
+
+      // 3. 隐藏填充背景的矢量图层，以便底部的卫星影像显示出来，同时保留矢量道路和文本标注
+      if (layers) {
+        const layersToHide = [
+          'landuse', 'landcover', 'natural', 'water', 'park', 'sand', 'glacier', 'cemetery',
+          'hospital', 'school', 'university', 'building'
+        ];
+        layers.forEach((layer) => {
+          const id = layer.id;
+          const shouldHide = layersToHide.some(keyword => id.toLowerCase().includes(keyword));
+          if (shouldHide) {
+            map.setLayoutProperty(id, 'visibility', 'none');
+          }
+        });
       }
 
       // 添加建筑物数据源
@@ -112,18 +154,12 @@ export default function DeformationMap({
             'case',
             ['coalesce', ['get', 'has_deformation_data'], false],
             [
-              'interpolate',
-              ['linear'],
-              ['min', ['coalesce', ['get', 'avg_velocity'], 0], 0],
-              -15, '#780001',
-              -12.925, '#b40001',
-              -10.9, '#fe0000',
-              -8.75, '#ff2600',
-              -6.675, '#ff5100',
-              -4.575, '#fe9900',
-              -2.5, '#ffbb00',
-              -0.425, '#eefc2d',
-              0, '#e6fa39'
+              'step',
+              ['coalesce', ['get', 'avg_velocity'], 0],
+              '#e81c1c', // 小于 -12 (红)
+              -12, '#fa7a32', // -12 到 -8 (橙)
+              -8, '#f3df4d',  // -8 到 -5 (黄)
+              -5, '#99e306'   // 大于 -5 (黄绿)
             ],
             '#e2e8f0'
           ],
